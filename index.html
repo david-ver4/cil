@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIL Ecosystem Hub - Enhanced with Messaging</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Header */
+        .header {
+            background: white;
+            padding: 15px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            color: #2c3e50;
+        }
+        
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .view-toggle button {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .view-toggle button.active {
+            background: #764ba2;
+            color: white;
+            border-color: #764ba2;
+        }
+        
+        /* Main Layout with Side Nav */
+        .main-container {
+            display: grid;
+            grid-template-columns: 70px 1fr 450px;
+            height: calc(100vh - 70px);
+            gap: 0;
+        }
+        
+        /* Side Navigation */
+        .side-nav {
+            background: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            gap: 10px;
+        }
+        
+        .nav-item {
+            width: 100%;
+            padding: 15px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #95a5a6;
+            position: relative;
+        }
+        
+        .nav-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .nav-item.active {
+            background: rgba(118, 75, 162, 0.3);
+            color: white;
+            border-left: 4px solid #764ba2;
+        }
+        
+        .nav-icon {
+            font-size: 24px;
+        }
+        
+        .nav-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        /* Visualization */
+        .viz-container {
+            background: white;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #network-view, #map-view {
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+        
+        #network-view.active, #map-view.active {
+            display: block;
+        }
+        
+        #network-canvas {
+            width: 100%;
+            height: 100%;
+            background: #fafafa;
+        }
+        
+        /* Right Panel - Multi-View */
+        .right-panel {
+            background: white;
+            border-left: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .panel-view {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .panel-view.active {
+            display: flex;
+        }
+        
+        /* Explore View (Original) */
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        /* Messages View */
+        .messages-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .messages-header h2 {
+            font-size: 18px;
+            color: #2c3e50;
+        }
+        
+        .compose-btn {
+            padding: 8px 16px;
+            background: #764ba2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .conversation-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .conversation-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .conversation-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .conversation-item.unread {
+            background: #f0f4ff;
+        }
+        
+        .conversation-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #764ba2, #667eea);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .conversation-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .conversation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        
+        .conversation-name {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        .conversation-time {
+            font-size: 11px;
+            color: #95a5a6;
+        }
+        
+        .conversation-preview {
+            font-size: 13px;
+            color: #7f8c8d;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .conversation-item.unread .conversation-preview {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .unread-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #764ba2;
+            margin-left: 8px;
+        }
+        
+        /* Thread View */
+        .thread-view {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .thread-view.active {
+            display: flex;
+        }
+        
+        .thread-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #7f8c8d;
+            padding: 5px;
+        }
+        
+        .back-btn:hover {
+            color: #2c3e50;
+        }
+        
+        .thread-info {
+            flex: 1;
+        }
+        
+        .thread-org-name {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+        
+        .thread-org-type {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .message-bubble {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message-bubble.sent {
+            align-items: flex-end;
+        }
+        
+        .message-bubble.received {
+            align-items: flex-start;
+        }
+        
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .message-bubble.sent .message-content {
+            background: #764ba2;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message-bubble.received .message-content {
+            background: white;
+            color: #2c3e50;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .message-time {
+            font-size: 11px;
+            color: #95a5a6;
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+        
+        .message-input-container {
+            padding: 15px 20px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+        }
+        
+        .message-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 14px;
+            resize: none;
+            max-height: 100px;
+            font-family: inherit;
+        }
+        
+        .message-input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+        
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #764ba2;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .send-btn:hover {
+            background: #5d3a82;
+        }
+        
+        /* Organization Card */
+        .org-card {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            border-radius: 12px;
+            padding: 25px;
+            color: white;
+            margin-bottom: 20px;
+        }
+        
+        .org-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .org-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            border: 3px solid white;
+        }
+        
+        .org-info h3 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+        
+        .org-type {
+            font-size: 12px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+        
+        .org-mission {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            opacity: 0.95;
+        }
+        
+        .org-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .meta-item {
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-white {
+            background: white;
+            color: #764ba2;
+        }
+        
+        .btn-white:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+        }
+        
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        /* Profile Sections */
+        .profile-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .profile-section h4 {
+            font-size: 14px;
+            color: #764ba2;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .schedule-item {
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        
+        .schedule-day {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+        }
+        
+        .schedule-hours {
+            color: #7f8c8d;
+        }
+        
+        /* Upcoming Events */
+        .upcoming-events {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .event-item {
+            padding: 12px;
+            background: #f0f4ff;
+            border-left: 4px solid #764ba2;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .event-date {
+            font-weight: 600;
+            color: #764ba2;
+            margin-bottom: 3px;
+        }
+        
+        .event-title {
+            color: #2c3e50;
+        }
+        
+        /* Calendar View */
+        .calendar-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-month {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .calendar-nav button {
+            padding: 6px 12px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            padding: 8px;
+            border: 1px solid #f0f0f0;
+            border-radius: 6px;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        
+        .calendar-day.header {
+            font-weight: 600;
+            color: #764ba2;
+            background: #f8f9fa;
+            border: none;
+        }
+        
+        .calendar-day.has-event {
+            background: #f0f4ff;
+            border-color: #764ba2;
+            cursor: pointer;
+        }
+        
+        .calendar-day.has-event:hover {
+            background: #e6edff;
+        }
+        
+        .event-indicator {
+            width: 4px;
+            height: 4px;
+            background: #764ba2;
+            border-radius: 50%;
+            margin-top: 2px;
+        }
+        
+        .scheduled-meetings {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .meeting-item {
+            padding: 15px;
+            background: #fff9e6;
+            border-left: 4px solid #f39c12;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .meeting-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .meeting-time {
+            font-weight: 600;
+            color: #f39c12;
+        }
+        
+        .meeting-with {
+            font-size: 11px;
+            color: #7f8c8d;
+        }
+        
+        .meeting-title {
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+        
+        .meeting-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .meeting-btn {
+            padding: 4px 10px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        
+        .meeting-btn:hover {
+            background: #f8f9fa;
+        }
+        
+        /* Expanded Offers & Needs */
+        .taxonomy-category {
+            margin-bottom: 20px;
+        }
+        
+        .taxonomy-category-title {
+            font-size: 12px;
+            color: #764ba2;
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .taxonomy-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        
+        .taxonomy-tag-detailed {
+            padding: 8px 14px;
+            background: white;
+            border: 2px solid #764ba2;
+            color: #764ba2;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .taxonomy-tag-detailed:hover {
+            background: #764ba2;
+            color: white;
+        }
+        
+        .taxonomy-tag-detailed.need {
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+        
+        .taxonomy-tag-detailed.need:hover {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .taxonomy-description {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+        
+        /* Community Profile Modal */
+        .community-profile-section {
+            padding: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .community-profile-section:last-child {
+            border-bottom: none;
+        }
+        
+        .community-profile-section h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .impact-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #764ba2;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+        }
+        
+        .taxonomy-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        /* Enhanced Profile Styles */
+        .enhanced-profile {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .profile-header {
+            position: relative;
+        }
+        
+        .profile-header-content {
+            position: relative;
+            padding: 20px;
+            margin-top: -40px;
+        }
+        
+        .profile-avatar-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            border: 4px solid white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .profile-title h2 {
+            margin-top: 15px;
+            font-size: 22px;
+            color: #2c3e50;
+        }
+        
+        .profile-badges {
+            display: flex;
+            gap: 8px;
+            margin: 8px 0;
+        }
+        
+        .badge {
+            padding: 4px 10px;
+            background: #f0f0f0;
+            border-radius: 12px;
+            font-size: 11px;
+            color: #666;
+        }
+        
+        .badge.verified {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .profile-type {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+            font-size: 13px;
+            color: #2c3e50;
+        }
+        
+        .action-btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .action-icon {
+            font-size: 20px;
+        }
+        
+        .contact-methods {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .contact-chip {
+            padding: 8px 14px;
+            background: #f8f9fa;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #2c3e50;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        
+        .contact-chip:hover {
+            background: #e9ecef;
+        }
+        
+        .contact-chip.whatsapp {
+            background: #e8f5e9;
+        }
+        
+        .contact-chip.whatsapp:hover {
+            background: #c8e6c9;
+        }
+        
+        .profile-tabs {
+            padding: 0;
+        }
+        
+        .tab-nav {
+            display: flex;
+            border-bottom: 2px solid #f0f0f0;
+            padding: 0 20px;
+        }
+        
+        .tab-btn {
+            padding: 15px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: #7f8c8d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        
+        .tab-btn.active {
+            color: #764ba2;
+            border-bottom-color: #764ba2;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .about-text {
+            line-height: 1.8;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        .impact-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .impact-card {
+            background: linear-gradient(135deg, #667eea15, #764ba215);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .impact-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #764ba2;
+            margin-bottom: 8px;
+        }
+        
+        .impact-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .location-info p {
+            margin-bottom: 15px;
+            color: #555;
+        }
+        
+        .hours-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .hours-grid-full {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .hour-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .hour-row .day {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .hour-row .hours {
+            color: #7f8c8d;
+        }
+        
+        .link-btn {
+            background: none;
+            border: none;
+            color: #764ba2;
+            cursor: pointer;
+            font-size: 13px;
+            padding: 8px 0;
+        }
+        
+        .link-btn:hover {
+            text-decoration: underline;
+        }
+        
+        .offerings-list, .needs-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .offering-item, .need-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .offering-icon {
+            color: #764ba2;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .need-icon {
+            color: #e74c3c;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .offering-text, .need-text {
+            flex: 1;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .need-action {
+            padding: 6px 12px;
+            background: #764ba2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        
+        .need-action:hover {
+            background: #5d3a82;
+        }
+        
+        .events-list, .meetings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .event-card, .meeting-card {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #764ba2;
+        }
+        
+        .event-date, .meeting-time {
+            font-weight: 600;
+            color: #764ba2;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+        
+        .event-title, .meeting-with {
+            color: #2c3e50;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .meeting-purpose {
+            color: #7f8c8d;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        .event-rsvp, .btn-sm {
+            padding: 6px 14px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        
+        .meeting-actions-inline {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .partners-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .partner-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .partner-card:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .partner-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .partner-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .partner-info {
+            flex: 1;
+        }
+        
+        .partner-name {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        .partner-type {
+            font-size: 11px;
+            color: #7f8c8d;
+        }
+        
+        .partner-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .partnership-badge {
+            padding: 4px 10px;
+            background: white;
+            border-radius: 12px;
+            font-size: 11px;
+            color: #666;
+        }
+        
+        .partnership-badge.strong {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .partnership-badge.medium {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .partnership-badge.weak {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .strength-dots {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .strength-dots .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #e0e0e0;
+        }
+        
+        .strength-dots .dot.strong {
+            background: #2e7d32;
+        }
+        
+        .strength-dots .dot.medium {
+            background: #f57c00;
+        }
+        
+        .strength-dots .dot.weak {
+            background: #c62828;
+        }
+        
+        /* Enhanced Messaging Styles */
+        .thread-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .back-btn {
+            padding: 8px 16px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        
+        .thread-org-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            margin: 0 20px;
+        }
+        
+        .thread-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .thread-org-name {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+        
+        .thread-org-status {
+            font-size: 12px;
+            color: #7f8c8d;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        
+        .status-dot.online {
+            background: #2ecc71;
+        }
+        
+        .thread-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+        
+        .icon-btn:hover {
+            background: #f8f9fa;
+            transform: translateY(-1px);
+        }
+        
+        .quick-info-bar {
+            display: flex;
+            gap: 10px;
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-x: auto;
+        }
+        
+        .info-chip {
+            padding: 6px 12px;
+            background: white;
+            border-radius: 16px;
+            font-size: 12px;
+            color: #555;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .info-chip:hover {
+            background: #e9ecef;
+        }
+        
+        .whatsapp-chip {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .whatsapp-chip:hover {
+            background: #c8e6c9;
+        }
+        
+        .conversation-starter {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .starter-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+        
+        .conversation-starter h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+        
+        .conversation-starter p {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .quick-topics {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .topic-chip {
+            padding: 10px 18px;
+            background: white;
+            border: 2px solid #764ba2;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #764ba2;
+            transition: all 0.2s;
+        }
+        
+        .topic-chip:hover {
+            background: #764ba2;
+            color: white;
+        }
+        
+        .message-attachment {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+        
+        .attachment-icon {
+            font-size: 16px;
+        }
+        
+        .thread-input {
+            display: flex;
+            gap: 10px;
+            padding: 15px 20px;
+            background: white;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .input-action {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        
+        .input-action:hover {
+            background: #f8f9fa;
+        }
+        
+        .send-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .send-btn:hover {
+            opacity: 0.9;
+        }
+        
+        .taxonomy-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        
+        .taxonomy-tag {
+            padding: 6px 12px;
+            background: #764ba2;
+            color: white;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .taxonomy-tag.need {
+            background: #e74c3c;
+        }
+        
+        .partnership-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .partnership-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .partnership-item:hover {
+            background: #e9ecef;
+            transform: translateX(4px);
+        }
+        
+        .partnership-info {
+            flex: 1;
+        }
+        
+        .partnership-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+            font-size: 13px;
+        }
+        
+        .partnership-type {
+            font-size: 11px;
+            color: #7f8c8d;
+        }
+        
+        .strength-indicator {
+            display: flex;
+            gap: 3px;
+        }
+        
+        .strength-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ddd;
+        }
+        
+        .strength-dot.active {
+            background: #27ae60;
+        }
+        
+        .strength-dot.active.strong {
+            background: #2ecc71;
+        }
+        
+        .strength-dot.active.medium {
+            background: #f39c12;
+        }
+        
+        .strength-dot.active.weak {
+            background: #e74c3c;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .empty-state h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .empty-state p {
+            font-size: 14px;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            padding: 25px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+        
+        .modal-header h2 {
+            font-size: 20px;
+        }
+        
+        .close-modal {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            color: white;
+        }
+        
+        .close-modal:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(118, 75, 162, 0.4);
+        }
+        
+        .success-message {
+            display: none;
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .success-message.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🌐 CIL Ecosystem Hub</h1>
+        <div class="view-toggle">
+            <button id="network-btn" class="active">Network View</button>
+            <button id="map-btn">Map View</button>
+        </div>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Side Navigation -->
+        <div class="side-nav">
+            <div class="nav-item active" data-view="explore">
+                <div class="nav-icon">🗺️</div>
+                <div class="nav-label">Explore</div>
+            </div>
+            <div class="nav-item" data-view="messages">
+                <div class="nav-icon">💬</div>
+                <div class="nav-label">Messages</div>
+                <div class="notification-badge">3</div>
+            </div>
+            <div class="nav-item" data-view="calendar">
+                <div class="nav-icon">📅</div>
+                <div class="nav-label">Calendar</div>
+            </div>
+            <div class="nav-item" data-view="offers">
+                <div class="nav-icon">🤝</div>
+                <div class="nav-label">Offers</div>
+            </div>
+        </div>
+        
+        <!-- Center: Visualization -->
+        <div class="viz-container">
+            <div id="network-view" class="active">
+                <canvas id="network-canvas"></canvas>
+            </div>
+            <div id="map-view"></div>
+        </div>
+        
+        <!-- Right Panel -->
+        <div class="right-panel">
+            <!-- Explore View -->
+            <div class="panel-view active" id="explore-view">
+                <div class="panel-header">
+                    <input type="text" class="search-box" placeholder="Search organizations...">
+                </div>
+                <div class="panel-content" id="explore-content">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🗺️</div>
+                        <h3>Click to Connect</h3>
+                        <p>Select any organization to view their profile</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Messages View -->
+            <div class="panel-view" id="messages-view">
+                <div class="messages-header">
+                    <h2>Messages</h2>
+                    <button class="compose-btn" onclick="composeNewMessage()">+ New</button>
+                </div>
+                <div class="conversation-list" id="conversation-list">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            
+            <!-- Thread View -->
+            <div class="thread-view" id="thread-view">
+                <div class="thread-header">
+                    <button class="back-btn" onclick="backToInbox()">←</button>
+                    <div class="thread-avatar-small"></div>
+                    <div class="thread-info">
+                        <div class="thread-org-name" id="thread-org-name"></div>
+                        <div class="thread-org-type" id="thread-org-type"></div>
+                    </div>
+                </div>
+                <div class="messages-container" id="messages-container">
+                    <!-- Messages populated by JS -->
+                </div>
+                <div class="message-input-container">
+                    <div class="message-input-wrapper">
+                        <textarea class="message-input" id="message-input" placeholder="Type a message..." rows="1"></textarea>
+                        <button class="send-btn" onclick="sendMessage()">➤</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Calendar View (Placeholder) -->
+            <div class="panel-view" id="calendar-view" style="overflow-y: auto;">
+                <!-- Populated by JavaScript -->
+            </div>
+            
+            <!-- Offers View (Placeholder) -->
+            <div class="panel-view" id="offers-view" style="overflow-y: auto;">
+                <!-- Populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Schedule Meeting Modal -->
+    <div class="modal" id="meeting-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📅 Schedule Meeting</h2>
+                <button class="close-modal" onclick="closeModal('meeting-modal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="success-message" id="meeting-success">
+                    ✓ Meeting request sent!
+                </div>
+                <form id="meeting-form">
+                    <div class="form-group">
+                        <label>Your Name</label>
+                        <input type="text" required placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Meeting Purpose</label>
+                        <select required>
+                            <option value="">Select...</option>
+                            <option value="partnership">Explore Partnership</option>
+                            <option value="referral">Discuss Referral</option>
+                            <option value="learn">Learn About Your Work</option>
+                            <option value="volunteer">Volunteer</option>
+                            <option value="funding">Funding Inquiry</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Preferred Date</label>
+                        <input type="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea placeholder="Any specific topics?"></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">Request Meeting</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script src="data.js"></script>
+    <script src="map.js"></script>
+    <script src="network.js"></script>
+    <script src="messages.js"></script>
+    <script src="ui.js"></script>
+</body>
+</html>
